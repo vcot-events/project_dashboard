@@ -122,13 +122,78 @@ button { cursor: pointer; }
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 18px;
+  padding: 0;
   min-width: 0;
+  overflow: hidden;
+  box-shadow: 0 6px 18px rgba(15, 33, 31, .04);
+  display: flex;
+  flex-direction: column;
+}
+
+.project-card-band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(15, 33, 31, .06);
+}
+
+.project-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.project-card-band .pill {
+  background: #fff;
+  border-color: rgba(15, 33, 31, .08);
+}
+
+.project-card-band.intake { background: #f7f7f7; color: var(--muted); }
+.project-card-band.drafting { background: var(--teal-soft); color: var(--teal); }
+.project-card-band.qc { background: var(--amber-soft); color: var(--amber); }
+.project-card-band.ready { background: var(--green-soft); color: var(--green); }
+.project-card-band.active { background: #eaeefc; color: #35499b; }
+
+.project-card-body {
+  padding: 16px;
+}
+
+.project-card-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.project-card-facts span {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.project-card-facts strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
 }
 
 .project-card h3 { margin: 0; font-size: 17px; line-height: 1.3; }
-.project-card .meta { margin: 10px 0 16px; color: var(--muted); font-size: 13px; }
-.project-card footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.project-card .meta { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+.project-card footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding: 0 16px 16px;
+}
 
 .pill {
   display: inline-flex;
@@ -287,7 +352,7 @@ textarea.input { min-height: 84px; resize: vertical; }
 }
 .empty h2 { margin: 0 0 6px; color: var(--ink); }
 
-.project-card.unfinished { border-style: dashed; border-color: #c6cfcd; }
+.project-card.unfinished { border-color: #f0dfb7; box-shadow: 0 6px 18px rgba(154, 91, 0, .06); }
 .card-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .notice {

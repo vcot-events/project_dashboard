@@ -31,6 +31,16 @@ function statusClass(status: ProjectStatus): string {
   }
 }
 
+function projectInitials(project: Project): string {
+  const source = project.name || project.unit || "Project";
+  return source
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase() ?? "")
+    .join("") || "P";
+}
+
 function loadProjects(): Project[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -163,12 +173,27 @@ export default function App() {
                       className={`project-card ${!project.documentsGenerated || cardQuality.score < 100 ? "unfinished" : ""}`}
                       key={project.id}
                     >
-                      <h3>{project.name || "Untitled intake"}</h3>
-                      <div className="meta">
-                        {project.unit} · {project.projectType === "process" ? "Process improvement" : "General"} · Updated {new Date(project.updatedAt).toLocaleDateString()}
+                      <div className={`project-card-band ${statusClass(project.status)}`}>
+                        <div className="project-mark">{projectInitials(project)}</div>
+                        <span className={`pill ${statusClass(project.status)}`}>{project.status}</span>
+                      </div>
+                      <div className="project-card-body">
+                        <h3>{project.name || "Untitled intake"}</h3>
+                        <div className="meta">
+                          {project.unit} · {project.projectType === "process" ? "Process improvement" : "General"} · Updated {new Date(project.updatedAt).toLocaleDateString()}
+                        </div>
+                        <div className="project-card-facts">
+                          <div>
+                            <span>Sponsor</span>
+                            <strong>{project.sponsor || "Unassigned"}</strong>
+                          </div>
+                          <div>
+                            <span>Target close</span>
+                            <strong>{project.targetClose || "Not set"}</strong>
+                          </div>
+                        </div>
                       </div>
                       <footer>
-                        <span className={`pill ${statusClass(project.status)}`}>{project.status}</span>
                         <div className="card-actions">
                           <button
                             className="button"
@@ -184,7 +209,7 @@ export default function App() {
                             Fill missing info
                           </button>
                         </div>
-                        <button className="button" onClick={() => { setSelectedId(project.id); setTab("intake"); }}>
+                        <button className="button primary" onClick={() => { setSelectedId(project.id); setTab("intake"); }}>
                           Open
                         </button>
                       </footer>
