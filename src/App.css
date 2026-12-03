@@ -49,6 +49,10 @@ button { cursor: pointer; }
   align-items: center;
   gap: 12px;
   min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
 }
 
 .brand-mark {

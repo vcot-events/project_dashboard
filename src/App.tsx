@@ -133,16 +133,22 @@ export default function App() {
     setSelectedId(null);
   }
 
+  function returnHome() {
+    setSelectedId(null);
+    setTab("intake");
+    setShowIntake(false);
+  }
+
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand">
+        <button type="button" className="brand" onClick={returnHome}>
           <div className="brand-mark"><ListChecks size={20} /></div>
           <div>
             <h1>VCOT Project Dashboard</h1>
             <span>Intake drafts, QC, and Asana handoff</span>
           </div>
-        </div>
+        </button>
         <div className="topbar-actions">
           <button className="button" onClick={addDemo}><Sparkles size={15} /> Example intake</button>
           <button className="button primary" onClick={() => setShowIntake(true)}><UserPlus size={15} /> Add Project</button>
