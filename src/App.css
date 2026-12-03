@@ -377,6 +377,7 @@ textarea.input { min-height: 84px; resize: vertical; }
   place-items: center;
   padding: 20px;
   z-index: 20;
+  animation: fade-in 220ms ease-out both;
 }
 
 .modal {
@@ -388,6 +389,7 @@ textarea.input { min-height: 84px; resize: vertical; }
   padding: 18px;
   display: grid;
   gap: 14px;
+  animation: glide-in-up 320ms cubic-bezier(.22, 1, .36, 1) both;
 }
 
 .modal-head {
@@ -458,6 +460,23 @@ textarea.input { min-height: 84px; resize: vertical; }
 }
 .view-glide.glide-left {
   animation-name: glide-in-left;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes glide-in-up {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop,
+  .modal {
+    animation: none;
+  }
 }
 
 @media (max-width: 1100px) {
