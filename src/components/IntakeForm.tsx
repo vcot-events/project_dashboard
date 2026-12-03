@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { CheckSquare, ClipboardList, Handshake, ListChecks, CalendarClock, Paperclip, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import type { Project, ProjectType, RaidType } from "../types";
+import { projectQuality } from "../quality";
 
 interface IntakeFormProps {
   project: Project;
@@ -91,6 +92,39 @@ function ItemCard({
 
 export default function IntakeForm({ project, onChange, onGenerateDrafts, missingNotice, onDismissMissingNotice }: IntakeFormProps) {
   const set = <K extends keyof Project>(key: K, value: Project[K]) => onChange({ ...project, [key]: value });
+  const quality = useMemo(() => projectQuality(project), [project]);
+  const missingFindings = useMemo(
+    () => quality.findings.filter((finding) => finding.severity === "blocking"),
+    [quality.findings],
+  );
+
+  const sectionAnchors: Record<string, string> = {
+    "Project basics": "project-basics",
+    Schedule: "schedule-and-sponsorship",
+    Sponsorship: "schedule-and-sponsorship",
+    Team: "team-and-task-ownership",
+    Stakeholders: "known-stakeholders",
+    RACI: "raci-assignments",
+    RAID: "raid-log",
+    "Lessons learned": "lessons-learned-and-meeting-notes",
+    SIPOC: "sipoc",
+    DMAIC: "dmaic-project-charter-summary",
+  };
+
+  useEffect(() => {
+    if (!missingNotice) return;
+    const firstFinding = missingFindings.find((finding) => {
+      if (finding.section === "Schedule" && finding.field === "Milestones") {
+        return true;
+      }
+      return Boolean(sectionAnchors[finding.section]);
+    });
+    if (!firstFinding) return;
+    const anchorId = firstFinding.section === "Schedule" && firstFinding.field === "Milestones"
+      ? "major-milestones"
+      : sectionAnchors[firstFinding.section];
+    document.getElementById(anchorId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [missingNotice, missingFindings]);
 
   return (
     <div>
@@ -98,11 +132,19 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
         <section className="notice">
           <strong>Missing content</strong>
           <p>Complete the highlighted intake fields or upload the files that contain the missing information.</p>
+          <ul className="missing-list">
+            {missingFindings.map((finding, index) => (
+              <li key={`${finding.section}-${finding.field}-${index}`}>
+                <strong>{finding.section}</strong>
+                <span>{finding.message}</span>
+              </li>
+            ))}
+          </ul>
           <button className="button" onClick={onDismissMissingNotice}>Dismiss</button>
         </section>
       )}
 
-      <section className="form-section panel">
+      <section className="form-section panel" id="project-basics">
         <h3>Project basics</h3>
         <div className="form-grid">
           <Field required label="Project name" value={project.name} onChange={(value) => set("name", value)} />
@@ -125,7 +167,7 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
         </div>
       </section>
 
-      <section className="form-section panel">
+      <section className="form-section panel" id="schedule-and-sponsorship">
         <h3>Schedule and sponsorship</h3>
         <div className="form-grid">
           <Field required type="date" label="Start date" value={project.startDate} onChange={(value) => set("startDate", value)} />
@@ -135,7 +177,7 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
         </div>
       </section>
 
-      <section className="form-section panel">
+      <section className="form-section panel" id="team-and-task-ownership">
         <h3>Source files and notes</h3>
         <label className="upload-drop">
           <Paperclip size={16} />
@@ -191,7 +233,7 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
         </label>
       </section>
 
-      <section className="form-section panel">
+      <section className="form-section panel" id="known-stakeholders">
         <h3>Team and task ownership</h3>
         <div className="item-list">
           {project.team.map((member) => (
@@ -217,7 +259,7 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
         </div>
       </section>
 
-      <section className="form-section panel">
+      <section className="form-section panel" id="major-milestones">
         <h3>Known stakeholders</h3>
         <div className="item-list">
           {project.stakeholders.map((stakeholder) => (
@@ -246,7 +288,7 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
         </div>
       </section>
 
-      <section className="form-section panel">
+      <section className="form-section panel" id="raci-assignments">
         <h3>Major milestones</h3>
         <div className="item-list">
           {project.milestones.map((milestone) => (
@@ -272,7 +314,7 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
         </div>
       </section>
 
-      <section className="form-section panel">
+      <section className="form-section panel" id="raid-log">
         <h3>RACI assignments</h3>
         <div className="item-list">
           {project.raci.map((row) => (
@@ -311,7 +353,7 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
         </div>
       </section>
 
-      <section className="form-section panel">
+      <section className="form-section panel" id="lessons-learned-and-meeting-notes">
         <h3>RAID log</h3>
         <div className="item-list">
           {project.raid.map((item) => (
@@ -348,7 +390,7 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
 
       {project.projectType === "process" && (
         <>
-          <section className="form-section panel">
+          <section className="form-section panel" id="sipoc">
             <h3>SIPOC</h3>
             <div className="form-grid">
               <Field required label="Supplier" value={project.sipoc.supplier} onChange={(value) => set("sipoc", { ...project.sipoc, supplier: value })} />
@@ -359,7 +401,7 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
             </div>
           </section>
 
-          <section className="form-section panel">
+          <section className="form-section panel" id="dmaic-project-charter-summary">
             <h3>DMAIC project charter summary</h3>
             <div className="form-grid">
               <Field required wide type="textarea" label="Define" value={project.dmaic.define} onChange={(value) => set("dmaic", { ...project.dmaic, define: value })} />

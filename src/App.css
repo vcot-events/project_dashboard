@@ -368,6 +368,26 @@ textarea.input { min-height: 84px; resize: vertical; }
   margin-bottom: 16px;
 }
 .notice p { margin: 6px 0 10px; font-size: 13px; }
+.missing-list {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.missing-list li {
+  display: grid;
+  gap: 2px;
+  border: 1px solid #f3c3c5;
+  border-radius: 6px;
+  padding: 9px 10px;
+  background: #fff;
+  font-size: 13px;
+}
+.missing-list strong {
+  color: var(--red);
+  font-size: 12px;
+}
 
 .modal-backdrop {
   position: fixed;
