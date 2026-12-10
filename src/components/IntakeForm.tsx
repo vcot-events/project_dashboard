@@ -1,6 +1,6 @@
 import { useEffect, useMemo, type ReactNode } from "react";
-import { CheckSquare, ClipboardList, Handshake, ListChecks, CalendarClock, Paperclip, Plus, ShieldCheck, Trash2 } from "lucide-react";
-import type { Project, ProjectType, RaidType } from "../types";
+import { ClipboardList, Handshake, ListChecks, CalendarClock, Paperclip, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import type { Project, RaidType } from "../types";
 import { projectQuality } from "../quality";
 
 interface IntakeFormProps {
@@ -9,6 +9,7 @@ interface IntakeFormProps {
   onGenerateDrafts: () => void;
   missingNotice?: boolean;
   onDismissMissingNotice?: () => void;
+  navigationRequest?: { section: string; field?: string; request: number } | null;
 }
 
 type FieldType = "text" | "date" | "textarea" | "select";
@@ -22,6 +23,8 @@ function Field({
   options,
   wide = false,
   placeholder,
+  error,
+  min,
 }: {
   label: string;
   value: string;
@@ -31,8 +34,11 @@ function Field({
   options?: string[];
   wide?: boolean;
   placeholder?: string;
+  error?: string;
+  min?: string;
 }) {
   const missing = required && !value.trim();
+  const invalid = missing || Boolean(error);
 
   return (
     <label className={`field ${wide ? "wide" : ""}`}>
@@ -56,14 +62,17 @@ function Field({
         </select>
       ) : (
         <input
-          className={`input ${missing ? "missing" : ""}`}
+          className={`input ${invalid ? "missing" : ""}`}
           type={type}
           value={value}
           placeholder={placeholder}
+          min={min}
+          aria-invalid={error ? true : undefined}
           onChange={(event) => onChange(event.target.value)}
         />
       )}
       {missing && <span className="missing-note">Highlighted for kickoff follow-up</span>}
+      {error && <span className="missing-note" role="alert">{error}</span>}
     </label>
   );
 }
@@ -90,8 +99,11 @@ function ItemCard({
   );
 }
 
-export default function IntakeForm({ project, onChange, onGenerateDrafts, missingNotice, onDismissMissingNotice }: IntakeFormProps) {
+export default function IntakeForm({ project, onChange, onGenerateDrafts, missingNotice, onDismissMissingNotice, navigationRequest }: IntakeFormProps) {
   const set = <K extends keyof Project>(key: K, value: Project[K]) => onChange({ ...project, [key]: value });
+  const dateRangeError = project.startDate && project.targetClose && project.targetClose < project.startDate
+    ? "Target close date must be on or after the start date."
+    : undefined;
   const quality = useMemo(() => projectQuality(project), [project]);
   const missingFindings = useMemo(
     () => quality.findings.filter((finding) => finding.severity === "blocking"),
@@ -126,6 +138,16 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
     document.getElementById(anchorId)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [missingNotice, missingFindings]);
 
+  useEffect(() => {
+    if (!navigationRequest) return;
+    const { section, field } = navigationRequest;
+    const anchorId = section === "Schedule" && field === "Milestones"
+      ? "major-milestones"
+      : sectionAnchors[section];
+    if (!anchorId) return;
+    document.getElementById(anchorId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [navigationRequest]);
+
   return (
     <div>
       {missingNotice && (
@@ -149,17 +171,17 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
         <div className="form-grid">
           <Field required label="Project name" value={project.name} onChange={(value) => set("name", value)} />
           <Field required label="Unit / service area" value={project.unit} onChange={(value) => set("unit", value)} />
-          <label className="field">
-            <span>Project type</span>
-            <select
-              className="input"
-              value={project.projectType}
-              onChange={(event) => set("projectType", event.target.value as ProjectType)}
-            >
-              <option value="general">General project</option>
-              <option value="process">Process improvement / DMAIC</option>
-            </select>
-          </label>
+          <fieldset className="field wide choice-field">
+            <legend>Project type</legend>
+            <div className="choice-options">
+              {([["general", "New Deliverable"], ["process", "Process Improvement"]] as const).map(([value, label]) => (
+                <label className={`choice-option ${project.projectType === value ? "selected" : ""}`} key={value}>
+                  <input type="radio" name="project-type" checked={project.projectType === value} onChange={() => set("projectType", value)} />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <Field required wide label="Overall goal" value={project.goal} onChange={(value) => set("goal", value)} />
           <Field required wide type="textarea" label="Deliverables" value={project.deliverables} onChange={(value) => set("deliverables", value)} />
           <Field required wide type="textarea" label="Business case / purpose" value={project.businessCase} onChange={(value) => set("businessCase", value)} />
@@ -171,13 +193,13 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
         <h3>Schedule and sponsorship</h3>
         <div className="form-grid">
           <Field required type="date" label="Start date" value={project.startDate} onChange={(value) => set("startDate", value)} />
-          <Field required type="date" label="Target close date" value={project.targetClose} onChange={(value) => set("targetClose", value)} />
+          <Field required type="date" label="Target close date" value={project.targetClose} min={project.startDate} error={dateRangeError} onChange={(value) => set("targetClose", value)} />
           <Field required label="Team sponsor" value={project.sponsor} onChange={(value) => set("sponsor", value)} />
           <Field label="Sponsor email" value={project.sponsorEmail} onChange={(value) => set("sponsorEmail", value)} placeholder="name@ucsd.edu" />
         </div>
       </section>
 
-      <section className="form-section panel" id="team-and-task-ownership">
+      <section className="form-section panel" id="source-files-and-notes">
         <h3>Source files and notes</h3>
         <label className="upload-drop">
           <Paperclip size={16} />
@@ -214,7 +236,7 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
         )}
         <div className="form-grid" style={{ marginTop: 14 }}>
           <label className="field wide">
-            <span>Any other information</span>
+            <span>Additional information</span>
             <textarea
               className="input"
               value={project.additionalInfo}
@@ -223,17 +245,9 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
             />
           </label>
         </div>
-        <label className="checkbox-row">
-          <input
-            type="checkbox"
-            checked={project.sipocRequested}
-            onChange={(event) => set("sipocRequested", event.target.checked)}
-          />
-          <span>{project.sipocRequested ? <CheckSquare size={15} /> : null} Is this SIPOC?</span>
-        </label>
       </section>
 
-      <section className="form-section panel" id="known-stakeholders">
+      <section className="form-section panel" id="team-and-task-ownership">
         <h3>Team and task ownership</h3>
         <div className="item-list">
           {project.team.map((member) => (
@@ -259,7 +273,7 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
         </div>
       </section>
 
-      <section className="form-section panel" id="major-milestones">
+      <section className="form-section panel" id="known-stakeholders">
         <h3>Known stakeholders</h3>
         <div className="item-list">
           {project.stakeholders.map((stakeholder) => (
@@ -288,7 +302,7 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
         </div>
       </section>
 
-      <section className="form-section panel" id="raci-assignments">
+      <section className="form-section panel" id="major-milestones">
         <h3>Major milestones</h3>
         <div className="item-list">
           {project.milestones.map((milestone) => (
@@ -314,7 +328,7 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
         </div>
       </section>
 
-      <section className="form-section panel" id="raid-log">
+      <section className="form-section panel" id="raci-assignments">
         <h3>RACI assignments</h3>
         <div className="item-list">
           {project.raci.map((row) => (
@@ -353,7 +367,7 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
         </div>
       </section>
 
-      <section className="form-section panel" id="lessons-learned-and-meeting-notes">
+      <section className="form-section panel" id="raid-log">
         <h3>RAID log</h3>
         <div className="item-list">
           {project.raid.map((item) => (
@@ -380,7 +394,7 @@ export default function IntakeForm({ project, onChange, onGenerateDrafts, missin
         </div>
       </section>
 
-      <section className="form-section panel">
+      <section className="form-section panel" id="lessons-learned-and-meeting-notes">
         <h3>Lessons learned and meeting notes</h3>
         <div className="form-grid">
           <Field required wide type="textarea" label="Lessons from previous or similar projects" value={project.lessonsLearned} onChange={(value) => set("lessonsLearned", value)} />

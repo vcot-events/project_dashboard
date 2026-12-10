@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { CheckSquare, FileStack, Plus, X } from "lucide-react";
+import { FileStack, Plus, X } from "lucide-react";
 import { createProject, uid } from "../data";
-import type { Project } from "../types";
+import type { Project, ProjectType } from "../types";
 
 interface NewProjectFormProps {
   onClose: () => void;
@@ -13,7 +13,7 @@ export default function NewProjectForm({ onClose, onAdd }: NewProjectFormProps) 
   const [fileCount, setFileCount] = useState(1);
   const [fileSlots, setFileSlots] = useState<Array<File | null>>([null]);
   const [additionalInfo, setAdditionalInfo] = useState("");
-  const [sipocRequested, setSipocRequested] = useState(false);
+  const [projectType, setProjectType] = useState<ProjectType>("general");
 
   function changeFileCount(nextCount: number) {
     const bounded = Math.max(1, Math.min(12, Number.isFinite(nextCount) ? nextCount : 1));
@@ -31,11 +31,12 @@ export default function NewProjectForm({ onClose, onAdd }: NewProjectFormProps) 
 
   function submit() {
     const project = createProject(name.trim());
+    project.projectType = projectType;
     project.sourceFiles = fileSlots
       .filter(Boolean)
       .map((file) => ({ id: uid("file"), name: file!.name, size: file!.size }));
     project.additionalInfo = additionalInfo.trim();
-    project.sipocRequested = sipocRequested;
+    project.sipocRequested = projectType === "process";
     onAdd(project);
   }
 
@@ -96,7 +97,7 @@ export default function NewProjectForm({ onClose, onAdd }: NewProjectFormProps) 
         </div>
 
         <label className="field">
-          <span>Any other information</span>
+          <span>Additional information</span>
           <textarea
             className="input"
             value={additionalInfo}
@@ -105,16 +106,17 @@ export default function NewProjectForm({ onClose, onAdd }: NewProjectFormProps) 
           />
         </label>
 
-        <label className="checkbox-row">
-          <input
-            type="checkbox"
-            checked={sipocRequested}
-            onChange={(event) => setSipocRequested(event.target.checked)}
-          />
-          <span>
-            {sipocRequested ? <CheckSquare size={15} /> : null} Is this SIPOC?
-          </span>
-        </label>
+        <fieldset className="field choice-field">
+          <legend>Project type</legend>
+          <div className="choice-options">
+            {([["general", "New Deliverable"], ["process", "Process Improvement"]] as const).map(([value, label]) => (
+              <label className={`choice-option ${projectType === value ? "selected" : ""}`} key={value}>
+                <input type="radio" name="new-project-type" checked={projectType === value} onChange={() => setProjectType(value)} />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
         <footer className="modal-actions">
           <button className="button primary" disabled={!name.trim()} onClick={submit}>

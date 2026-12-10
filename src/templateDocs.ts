@@ -52,16 +52,40 @@ function saveAoaWorkbook(sheetName: string, rows: unknown[][], filename: string)
 }
 
 export async function exportSipocTemplate(project: Project) {
-  const workbook = await readWorkbook(templatePath("0. TEMPLATE_SIPOC.xlsx"));
+  const workbook = await readWorkbook(templatePath("0. TEMPLATE_SIPOC (1).xlsx"));
   sheetRange(workbook, "Template", [[`SIPOC: ${project.name || "Untitled Project"}`]], "A1");
-  sheetRange(workbook, "Template", [[
-    project.sipoc.supplier,
-    project.sipoc.input,
-    project.sipoc.process,
-    project.sipoc.output,
-    project.sipoc.customer,
-  ]], "A4");
+  const sipocFields = [project.sipoc.supplier, project.sipoc.input, project.sipoc.process, project.sipoc.output, project.sipoc.customer];
+  ["A4", "C4", "E4", "G4", "I4"].forEach((cell, index) => sheetRange(workbook, "Template", [[sipocFields[index]]], cell));
   await saveWorkbook(workbook, `${slug(project.name)}-sipoc.xlsx`);
+}
+
+export async function exportDmaicTemplate(project: Project) {
+  const workbook = await readWorkbook(templatePath("DMAIC_Template.xlsx"));
+  const define = workbook.Sheets["1. Define"];
+  if (!define) throw new Error("Define phase is missing from the DMAIC template");
+  sheetRange(workbook, "1. Define", [[project.name || "Untitled Project"]], "C4");
+  sheetRange(workbook, "1. Define", [[project.sponsor || "[Name]"]], "C5");
+  sheetRange(workbook, "1. Define", [[project.startDate || "[mm/dd/yyyy]", "", "", project.targetClose || "[mm/dd/yyyy]"]], "C6");
+  sheetRange(workbook, "1. Define", [[project.businessCase || project.goal || "[Problem statement]"]], "A8");
+  sheetRange(workbook, "1. Define", [[project.goal || "[Goal statement]"]], "A10");
+  await saveWorkbook(workbook, `${slug(project.name)}-dmaic-template.xlsx`);
+}
+
+export async function exportDmaicStepsTemplate(project: Project) {
+  const workbook = await readWorkbook(templatePath("DMAIC STEPS_Template.xlsx"));
+  const define = workbook.Sheets["1. Define"];
+  if (!define) throw new Error("Define phase is missing from the DMAIC steps template");
+  sheetRange(workbook, "1. Define", [[project.name || "Untitled Project"]], "C4");
+  sheetRange(workbook, "1. Define", [[project.businessCase || project.goal || "[Problem statement]"]], "A8");
+  sheetRange(workbook, "1. Define", [[project.goal || "[Goal statement]"]], "A10");
+  await saveWorkbook(workbook, `${slug(project.name)}-dmaic-steps.xlsx`);
+}
+
+export async function exportLssChecklistTemplate(project: Project) {
+  const workbook = await readWorkbook(templatePath("LSS_Project_Checklist_OnePage.xlsx"));
+  const sheetName = "LSS Project Checklist";
+  sheetRange(workbook, sheetName, [[`LEAN SIX SIGMA PROCESS IMPROVEMENT PROJECT — ${project.name || "Untitled Project"}`]], "A1");
+  await saveWorkbook(workbook, `${slug(project.name)}-lss-project-checklist.xlsx`);
 }
 
 export async function exportRasciTemplate(project: Project) {
@@ -231,7 +255,7 @@ export async function exportMaterialsDocx(project: Project) {
         [`${slug(project.name)}-raid.xlsx`, "RAID"],
         [`${slug(project.name)}-stakeholders.xlsx`, "Stakeholders and Outreach Log"],
         [`${slug(project.name)}-lessons-learned.xlsx`, "Lessons Learned"],
-        ...(project.sipocRequested ? [[`${slug(project.name)}-sipoc.xlsx`, "SIPOC"]] : []),
+        ...(project.projectType === "process" || project.sipocRequested ? [[`${slug(project.name)}-sipoc.xlsx`, "SIPOC"]] : []),
       ],
     ),
   ]);

@@ -1,18 +1,12 @@
-import { useState } from "react";
-import { Copy, FileOutput } from "lucide-react";
+import { Download, FileText } from "lucide-react";
 import type { Project } from "../types";
-import {
-  generateCharter,
-  generateLssChecklist,
-  generateRaci,
-  generateRaid,
-  generateSipoc,
-  generateStakeholders,
-} from "../documents";
+import { projectQuality } from "../quality";
 import {
   exportCharterDocx,
   exportCommsDocx,
-  exportLssChecklistWorkbook,
+  exportDmaicStepsTemplate,
+  exportDmaicTemplate,
+  exportLssChecklistTemplate,
   exportLessonsTemplate,
   exportMaterialsDocx,
   exportRaciWorkbook,
@@ -21,71 +15,61 @@ import {
   exportSipocTemplate,
   exportStakeholderTemplate,
 } from "../templateDocs";
-import { copyText } from "../utils";
 
 function DocumentCard({
   title,
-  content,
-  copied,
-  onCopy,
-  onExport,
-  exportLabel,
+  format,
+  incomplete = false,
+  onDownload,
 }: {
   title: string;
-  content: string;
-  copied: string | null;
-  onCopy: (title: string, content: string) => void;
-  onExport: () => Promise<void>;
-  exportLabel: string;
+  format: string;
+  incomplete?: boolean;
+  onDownload: () => Promise<void>;
 }) {
   return (
-    <section className="panel doc-card">
-      <h3>{title}</h3>
-      <div className="doc-actions">
-        <button className="button" onClick={() => onCopy(title, content)}>
-          <Copy size={15} /> {copied === title ? "Copied" : "Copy"}
-        </button>
-        <button className="button primary" onClick={onExport}>
-          <FileOutput size={15} /> {exportLabel}
-        </button>
+    <section className={`panel doc-card ${incomplete ? "incomplete" : "complete"}`}>
+      <div className="doc-card-info">
+        <span className="doc-icon"><FileText size={19} /></span>
+        <div className="doc-card-label">
+          <h3>{title}</h3>
+          <span>{format}</span>
+        </div>
       </div>
-      <pre className="doc-preview">{content}</pre>
+      <button className="button primary" onClick={onDownload}>
+        <Download size={15} /> Download
+      </button>
     </section>
   );
 }
 
 export default function DocumentsReview({ project }: { project: Project }) {
-  const [copied, setCopied] = useState<string | null>(null);
-
-  async function copyDoc(title: string, content: string) {
-    const result = await copyText(content);
-    if (result) {
-      setCopied(title);
-      window.setTimeout(() => setCopied(null), 1600);
-    }
-  }
+  const findings = projectQuality(project).findings;
+  const hasFieldIssue = (...fields: string[]) => findings.some((finding) => finding.field && fields.includes(finding.field));
+  const hasSectionIssue = (...sections: string[]) => findings.some((finding) => sections.includes(finding.section));
+  const dmaicComplete = Object.values(project.dmaic).every((value) => value.trim().length > 0);
 
   return (
     <div className="doc-grid">
       <DocumentCard
         title={project.projectType === "process" ? "DMAIC charter" : "Project charter"}
-        content={generateCharter(project)}
-        copied={copied}
-        onCopy={copyDoc}
-        onExport={() => exportCharterDocx(project)}
-        exportLabel="Charter .docx"
+        format="Word document · DOCX"
+        incomplete={findings.length > 0}
+        onDownload={() => exportCharterDocx(project)}
       />
-      <DocumentCard title="RACI matrix" content={generateRaci(project)} copied={copied} onCopy={copyDoc} onExport={() => exportRaciWorkbook(project)} exportLabel="RACI .xlsx" />
-      <DocumentCard title="RASCI matrix" content={generateRaci(project)} copied={copied} onCopy={copyDoc} onExport={() => exportRasciTemplate(project)} exportLabel="RASCI .xlsx" />
-      <DocumentCard title="RAID log" content={generateRaid(project)} copied={copied} onCopy={copyDoc} onExport={() => exportRaidTemplate(project)} exportLabel="RAID .xlsx" />
-      <DocumentCard title="Stakeholder outreach log" content={generateStakeholders(project)} copied={copied} onCopy={copyDoc} onExport={() => exportStakeholderTemplate(project)} exportLabel="Stakeholders .xlsx" />
-      <DocumentCard title="Communications plan" content={generateCharter(project)} copied={copied} onCopy={copyDoc} onExport={() => exportCommsDocx(project)} exportLabel="Comms .docx" />
-      <DocumentCard title="Lessons learned" content={generateCharter(project)} copied={copied} onCopy={copyDoc} onExport={() => exportLessonsTemplate(project)} exportLabel="Lessons .xlsx" />
-      <DocumentCard title="Project materials index" content={generateCharter(project)} copied={copied} onCopy={copyDoc} onExport={() => exportMaterialsDocx(project)} exportLabel="Index .docx" />
+      <DocumentCard title="RACI matrix" format="Spreadsheet · XLSX" incomplete={hasFieldIssue("RACI")} onDownload={() => exportRaciWorkbook(project)} />
+      <DocumentCard title="RASCI matrix" format="Spreadsheet · XLSX" incomplete={hasFieldIssue("RACI")} onDownload={() => exportRasciTemplate(project)} />
+      <DocumentCard title="RAID log" format="Spreadsheet · XLSX" incomplete={hasFieldIssue("RAID")} onDownload={() => exportRaidTemplate(project)} />
+      <DocumentCard title="Stakeholder outreach log" format="Spreadsheet · XLSX" incomplete={hasFieldIssue("Stakeholders")} onDownload={() => exportStakeholderTemplate(project)} />
+      <DocumentCard title="Communications plan" format="Word document · DOCX" incomplete={hasSectionIssue("Sponsorship", "Stakeholders")} onDownload={() => exportCommsDocx(project)} />
+      <DocumentCard title="Lessons learned" format="Spreadsheet · XLSX" incomplete={hasSectionIssue("Lessons learned")} onDownload={() => exportLessonsTemplate(project)} />
+      <DocumentCard title="Project materials index" format="Word document · DOCX" incomplete={project.sourceFiles.length === 0} onDownload={() => exportMaterialsDocx(project)} />
       {project.projectType === "process" && (
         <>
-          <DocumentCard title="SIPOC" content={generateSipoc(project)} copied={copied} onCopy={copyDoc} onExport={() => exportSipocTemplate(project)} exportLabel="SIPOC .xlsx" />
-          <DocumentCard title="LSS checklist" content={generateLssChecklist(project)} copied={copied} onCopy={copyDoc} onExport={() => exportLssChecklistWorkbook(project)} exportLabel="Checklist .xlsx" />
+          <DocumentCard title="DMAIC project template" format="Spreadsheet · XLSX" incomplete={!dmaicComplete || hasSectionIssue("Project basics", "Schedule", "Sponsorship")} onDownload={() => exportDmaicTemplate(project)} />
+          <DocumentCard title="DMAIC steps template" format="Spreadsheet · XLSX" incomplete={!dmaicComplete} onDownload={() => exportDmaicStepsTemplate(project)} />
+          <DocumentCard title="SIPOC" format="Spreadsheet · XLSX" incomplete={hasSectionIssue("SIPOC")} onDownload={() => exportSipocTemplate(project)} />
+          <DocumentCard title="LSS project checklist" format="One-page spreadsheet · XLSX" incomplete={project.lssChecklist.some((item) => !item.complete)} onDownload={() => exportLssChecklistTemplate(project)} />
         </>
       )}
     </div>

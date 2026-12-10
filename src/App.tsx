@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ClipboardCheck,
   FileSpreadsheet,
-  ListChecks,
   RefreshCw,
   Sparkles,
   Trash2,
@@ -58,6 +57,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("intake");
   const [showIntake, setShowIntake] = useState(false);
   const [missingNotice, setMissingNotice] = useState<string | null>(null);
+  const [findingNavigation, setFindingNavigation] = useState<{ section: string; field?: string; request: number } | null>(null);
   const tabOrder: Tab[] = ["intake", "documents", "asana"];
   const prevTab = useRef<Tab>(tab);
   const tabDirection = tabOrder.indexOf(tab) >= tabOrder.indexOf(prevTab.current) ? "right" : "left";
@@ -87,6 +87,11 @@ export default function App() {
     setSelectedId(project.id);
     setTab("intake");
     setMissingNotice(project.id);
+  }
+
+  function navigateToFinding(section: string, field?: string) {
+    setTab("intake");
+    setFindingNavigation((current) => ({ section, field, request: (current?.request ?? 0) + 1 }));
   }
 
   function addDemo() {
@@ -133,28 +138,11 @@ export default function App() {
     setSelectedId(null);
   }
 
-  function returnHome() {
-    setSelectedId(null);
-    setTab("intake");
-    setShowIntake(false);
-  }
-
   return (
     <div className="app">
-      <header className="topbar">
-        <button type="button" className="brand" onClick={returnHome}>
-          <div className="brand-mark"><ListChecks size={20} /></div>
-          <div>
-            <h1>VCOT Project Dashboard</h1>
-            <span>Intake drafts, QC, and Asana handoff</span>
-          </div>
-        </button>
-        <div className="topbar-actions">
-          <button className="button" onClick={addDemo}><Sparkles size={15} /> Example intake</button>
-          <button className="button primary" onClick={() => setShowIntake(true)}><UserPlus size={15} /> Add Project</button>
-        </div>
-      </header>
-
+      <div className="brand-banner">
+        <img src="/transformational-light-burst-banner.png" alt="Transforms — Division of Organizational Transformation" />
+      </div>
       <main className="page">
         <div key={selected ? `detail-${selected.id}` : "portfolio"} className={`view-glide ${selected ? "glide-right" : "glide-left"}`}>
         {!selected ? (
@@ -163,6 +151,10 @@ export default function App() {
               <div>
                 <h2>Project portfolio</h2>
                 <p>Intake, drafting, and handoff state</p>
+              </div>
+              <div className="page-head-actions">
+                <button className="button" onClick={addDemo}><Sparkles size={15} /> Example intake</button>
+                <button className="button primary" onClick={() => setShowIntake(true)}><UserPlus size={15} /> Add Project</button>
               </div>
             </div>
             {projects.length === 0 ? (
@@ -235,9 +227,13 @@ export default function App() {
                 <h2 style={{ marginTop: 12 }}>{selected.name || "Untitled intake"}</h2>
                 <p>{selected.unit} · {selected.projectType === "process" ? "DMAIC project" : "General project"}</p>
               </div>
-              <button className="button" onClick={() => deleteProject(selected.id)}>
-                <Trash2 size={15} /> Remove
-              </button>
+              <div className="page-head-actions">
+                <button className="button" onClick={addDemo}><Sparkles size={15} /> Example intake</button>
+                <button className="button primary" onClick={() => setShowIntake(true)}><UserPlus size={15} /> Add Project</button>
+                <button className="button danger" onClick={() => deleteProject(selected.id)}>
+                  <Trash2 size={15} /> Remove
+                </button>
+              </div>
             </div>
 
             <div className="project-layout">
@@ -259,12 +255,14 @@ export default function App() {
                   <h3>Follow-ups</h3>
                   <ul className="findings">
                     {quality?.findings.map((finding, index) => (
-                      <li className="finding" key={`${finding.section}-${index}`}>
-                        <div className="finding-title">
-                          <strong>{finding.section}</strong>
-                          <span className={`pill ${finding.severity}`}>{finding.severity}</span>
-                        </div>
-                        <p>{finding.message}</p>
+                      <li key={`${finding.section}-${index}`}>
+                        <button className="finding finding-button" type="button" onClick={() => navigateToFinding(finding.section, finding.field)}>
+                          <span className="finding-title">
+                            <strong>{finding.section}</strong>
+                            <span className={`pill ${finding.severity}`}>{finding.severity}</span>
+                          </span>
+                          <span className="finding-message">{finding.message}</span>
+                        </button>
                       </li>
                     ))}
                     {quality?.findings.length === 0 && <li className="finding">No blockers or warnings found.</li>}
@@ -293,6 +291,7 @@ export default function App() {
                     onGenerateDrafts={() => generateDrafts(selected)}
                     missingNotice={missingNotice === selected.id}
                     onDismissMissingNotice={() => setMissingNotice(null)}
+                    navigationRequest={findingNavigation}
                   />
                 )}
                 {tab === "documents" && <DocumentsReview project={selected} />}
